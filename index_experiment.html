@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Расчёт штата: Собственный отдел</title>
+<style>
+:root {
+  --bg: #f2f5f9;
+  --card: #ffffff;
+  --card-top: #ffffff;
+  --card-bottom: #f7fafd;
+  --text: #1f2937;
+  --gray: #6b7280;
+  --border: #e5e9ef;
+  --field: #ffffff;
+  --funnel-mix: #dbeafe;
+  --danger: #dc2626;
+  --warning: #b45309;
+  --success: #16a34a;
+  --radius: 14px;
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+}
+html[data-accent="teal"] { --primary: #0d9488; --primary-dark: #0f766e; }
+html[data-accent="amethyst"] { --primary: #7c3aed; --primary-dark: #6d28d9; }
+html[data-accent="amber"] { --primary: #d97706; --primary-dark: #b45309; }
+
+html.dark {
+  --bg: #0f1420;
+  --card: #1a2232;
+  --card-top: #202a3e;
+  --card-bottom: #161e2e;
+  --text: #f3f4f6;
+  --gray: #9ca3af;
+  --border: #2c3648;
+  --field: #141b2a;
+  --funnel-mix: #0b1220;
+}
+html.dark[data-accent="blue"] { --primary: #60a5fa; --primary-dark: #93c5fd; }
+html.dark[data-accent="teal"] { --primary: #2dd4bf; --primary-dark: #5eead4; }
+html.dark[data-accent="amethyst"] { --primary: #a78bfa; --primary-dark: #c4b5fd; }
+html.dark[data-accent="amber"] { --primary: #fbbf24; --primary-dark: #fcd34d; }
+
+* { box-sizing: border-box; }
+body {
+  font-family: "PT Sans", -apple-system, "Segoe UI", Arial, sans-serif;
+  background:
+    radial-gradient(1200px 500px at 80% -10%, color-mix(in srgb, var(--primary) 7%, transparent), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  margin: 0;
+  padding: clamp(16px, 3vw, 32px);
+  line-height: 1.5;
+}
+.container { max-width: 1080px; margin: 0 auto; }
+h2, h3 { margin: 0 0 8px 0; font-size: clamp(20px, 2.5vw, 28px); letter-spacing: -0.01em; }
+h3 { font-size: clamp(17px, 2vw, 20px); }
+
+.card-skin {
+  background: linear-gradient(180deg, var(--card-top), var(--card-bottom));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 10px 28px -14px color-mix(in srgb, var(--primary) 26%, rgba(15, 23, 42, 0.28));
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.hero-card { padding: clamp(16px, 3vw, 28px); border-left: 5px solid var(--primary); margin-bottom: 20px; }
+.hero-card p { margin: 8px 0 0 0; color: var(--gray); font-size: clamp(14px, 1.5vw, 16px); }
+
+.view-bar {
+  padding: 12px 16px; margin-bottom: 20px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+}
+.view-hint-text { color: var(--gray); font-size: 0.85rem; }
+.bar-spacer { flex: 1; }
+.palette { display: flex; gap: 8px; align-items: center; }
+.accent-dot {
+  width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent;
+  cursor: pointer; padding: 0; transition: transform 0.2s, border-color 0.2s;
+}
+.accent-dot:hover { transform: scale(1.15); }
+.accent-dot.active { border-color: var(--text); transform: scale(1.1); }
+.accent-dot[data-accent="blue"] { background: #2563eb; }
+.accent-dot[data-accent="teal"] { background: #0d9488; }
+.accent-dot[data-accent="amethyst"] { background: #7c3aed; }
+.accent-dot[data-accent="amber"] { background: #d97706; }
+.icon-btn {
+  width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border);
+  background: var(--field); cursor: pointer; font-size: 1.05rem; line-height: 1;
+  transition: transform 0.2s, border-color 0.2s;
+}
+.icon-btn:hover { transform: rotate(-12deg) scale(1.08); }
+
+.segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--field); }
+.segmented button {
+  padding: 10px 16px; border: none; background: transparent; cursor: pointer;
+  font-weight: 600; font-size: 0.9rem; color: var(--gray); font-family: inherit;
+  transition: background 0.25s, color 0.25s;
+}
+.segmented button.active { background: var(--primary); color: #fff; }
+
+.controls {
+  padding: clamp(16px, 3vw, 24px); margin-bottom: 20px;
+  display: flex; flex-direction: column; gap: 16px;
+}
+.control-group { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+label { font-weight: 600; font-size: 0.85rem; color: var(--gray); text-transform: uppercase; letter-spacing: 0.06em; }
+select, input[type="range"] {
+  width: 100%; padding: 10px; border: 1px solid var(--border);
+  border-radius: 8px; font-size: 1rem; background: var(--field); color: var(--text); font-family: inherit;
+}
+input[type="range"] { padding: 0; height: 32px; accent-color: var(--primary); }
+.range-display { text-align: center; font-weight: bold; color: var(--primary); font-size: 1.05rem; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.switch-row .hint { font-size: 0.8rem; color: var(--gray); font-weight: 400; text-transform: none; letter-spacing: 0; }
+.switch { position: relative; width: 56px; height: 30px; flex: none; }
+.switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 2; }
+.slider-ui { position: absolute; inset: 0; background: #cbd5e1; border-radius: 20px; transition: background 0.25s; }
+html.dark .slider-ui { background: #3a465c; }
+.slider-ui::before {
+  content: ""; position: absolute; width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; top: 3px; left: 3px; transition: transform 0.25s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+.switch input:checked + .slider-ui { background: var(--primary); }
+.switch input:checked + .slider-ui::before { transform: translateX(26px); }
+
+.stats-grid { display: grid; gap: 16px; margin-bottom: 20px; }
+.stat-card { padding: 18px 16px; text-align: center; }
+.stat-card:hover { transform: translateY(-3px); }
+.stat-label {
+  font-size: 0.68rem; color: var(--gray); margin-bottom: 6px; display: block;
+  text-transform: uppercase; letter-spacing: 0.09em; font-weight: 700;
+}
+.stat-value {
+  font-size: clamp(1.8rem, 3.4vw, 2.75rem); font-weight: 700;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.15;
+}
+.status-badge {
+  display: inline-block; padding: 5px 14px; border-radius: 20px;
+  font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+}
+.status-deficit { background: #fee2e2; color: var(--danger); }
+.status-balance { background: #fef3c7; color: var(--warning); }
+.status-reserve { background: #dcfce7; color: var(--success); }
+html.dark .status-deficit { background: rgba(220, 38, 38, 0.2); color: #f87171; }
+html.dark .status-balance { background: rgba(180, 83, 9, 0.22); color: #fbbf24; }
+html.dark .status-reserve { background: rgba(22, 163, 74, 0.2); color: #4ade80; }
+
+.deficit-banner {
+  background: #dc2626; color: #fff; padding: 14px 18px; border-radius: var(--radius);
+  margin-bottom: 20px; font-size: 0.95rem; font-weight: 600;
+  box-shadow: 0 8px 24px -8px rgba(220, 38, 38, 0.55);
+}
+html:not(.no-motion) .deficit-banner.show { animation: banner-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes banner-in { from { opacity: 0; transform: translateY(-10px) scale(0.98); } to { opacity: 1; transform: none; } }
+.deficit-banner strong { font-weight: 800; }
+
+.alert-border {
+  border-color: var(--danger) !important;
+  animation: alert-pulse 1.8s ease-in-out infinite;
+}
+@keyframes alert-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4), 0 10px 28px -14px rgba(15, 23, 42, 0.28); }
+  50% { box-shadow: 0 0 0 9px rgba(220, 38, 38, 0), 0 10px 28px -14px rgba(15, 23, 42, 0.28); }
+}
+
+.block-card { padding: clamp(16px, 3vw, 24px); margin-bottom: 20px; }
+.funnel-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.funnel-badge {
+  display: none; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  background: #fef3c7; color: #b45309; border: 1px solid #fcd34d;
+}
+.funnel-badge.on { display: inline-block; }
+.reset-conv {
+  display: none; padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border);
+  background: var(--field); color: var(--gray); cursor: pointer; font-family: inherit; font-size: 0.8rem;
+  transition: color 0.2s, border-color 0.2s;
+}
+.reset-conv.on { display: inline-block; }
+.reset-conv:hover { color: var(--text); border-color: var(--primary); }
+.what-if-active { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25), 0 10px 28px -14px rgba(15, 23, 42, 0.28); }
+
+.funnel-row { margin-bottom: 12px; }
+.funnel-caption { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--gray); margin-bottom: 4px; }
+.funnel-caption b { color: var(--text); font-variant-numeric: tabular-nums; }
+.funnel-bar {
+  height: 30px; border-radius: 6px; min-width: 6px;
+  display: flex; align-items: center; padding: 0 10px;
+  color: #fff; font-weight: 600; font-size: 0.8rem; font-variant-numeric: tabular-nums;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s;
+}
+.fb-1 { background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 30%, var(--funnel-mix)), color-mix(in srgb, var(--primary) 55%, var(--funnel-mix))); color: #0c2a4d; }
+html.dark .fb-1 { color: #dbeafe; }
+.fb-2 { background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 70%, var(--funnel-mix)), var(--primary)); }
+.fb-3 { background: linear-gradient(90deg, var(--primary), var(--primary-dark)); }
+.funnel-total { font-size: 0.9rem; color: var(--gray); margin-top: 8px; }
+
+.wf-block { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.wf-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--gray); font-weight: 700; margin-bottom: 8px; }
+.wf-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.wf-row label { flex: none; width: 46%; font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 0.8rem; }
+.wf-row input { flex: 1; }
+.wf-val { flex: none; width: 44px; text-align: right; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
+
+.compare-row {
+  display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.95rem;
+}
+.compare-row:last-child { border-bottom: none; }
+.compare-row b { color: var(--primary); font-variant-numeric: tabular-nums; }
+
+.action-btn {
+  width: 100%; padding: 16px; background: linear-gradient(180deg, var(--primary), var(--primary-dark));
+  color: #fff; border: none; border-radius: var(--radius); font-size: 1rem; font-weight: 700;
+  cursor: pointer; font-family: inherit;
+  box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--primary) 55%, transparent);
+  transition: transform 0.15s, box-shadow 0.2s, filter 0.2s;
+}
+.action-btn:hover { filter: brightness(1.07); transform: translateY(-2px); }
+.action-btn:active { transform: translateY(1px) scale(0.995); box-shadow: 0 3px 10px -6px color-mix(in srgb, var(--primary) 55%, transparent); }
+
+.assumptions {
+  font-size: 0.8rem; color: var(--gray); margin-top: 24px; margin-bottom: 60px;
+  padding: 16px;
+}
+.assumptions b { color: var(--text); }
+.assumptions ul { margin: 8px 0 0 0; padding-left: 18px; }
+
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(9, 12, 20, 0.55);
+  display: none; justify-content: center; align-items: center;
+  z-index: 1000; padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+.modal-content {
+  background: var(--card); color: var(--text); padding: 24px; border-radius: 16px;
+  width: 100%; max-width: 520px; max-height: 85vh; overflow-y: auto;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 0 0 1px var(--border);
+}
+html:not(.no-motion) .modal-content { animation: modal-in 0.3s cubic-bezier(0.34, 1.4, 0.64, 1); }
+@keyframes modal-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: none; } }
+.modal-content p { margin: 0 0 14px 0; }
+.modal-content h3 { margin-top: 0; }
+.close-btn {
+  width: 100%; padding: 12px; background: var(--field); border: 1px solid var(--border);
+  border-radius: 8px; cursor: pointer; font-family: inherit; font-size: 1rem; color: var(--text);
+  transition: border-color 0.2s, color 0.2s;
+}
+.close-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+.to-top {
+  position: fixed; right: 20px; bottom: 20px; width: 46px; height: 46px; border-radius: 50%;
+  background: var(--primary); color: #fff; border: none; cursor: pointer; font-size: 1.2rem;
+  opacity: 0; visibility: hidden; transform: translateY(12px);
+  transition: opacity 0.3s, transform 0.3s, visibility 0.3s, background 0.2s;
+  box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--primary) 60%, transparent);
+  z-index: 900;
+}
+.to-top.visible { opacity: 1; visibility: visible; transform: none; }
+.to-top:hover { filter: brightness(1.08); }
+
+body.view-mobile .stats-grid { grid-template-columns: 1fr !important; }
+body.view-mobile .controls { flex-direction: column !important; }
+body.view-desktop .stats-grid { grid-template-columns: repeat(4, 1fr) !important; }
+body.view-desktop .controls { flex-direction: row !important; align-items: flex-end; }
+
+@media (min-width: 640px) {
+  .controls { flex-direction: row; align-items: flex-end; }
+  .control-group.switch-row-group { flex: 1; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 960px) {
+  .stats-grid { grid-template-columns: repeat(4, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not(.no-motion) *, html:not(.no-motion) *::before, html:not(.no-motion) *::after {
+    animation-duration: 0.001s !important; transition-duration: 0.001s !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="hero-card card-skin">
+    <h2>Расчёт штата: Собственный отдел</h2>
+    <p>Нагрузка по входящим контактам, воронка конверсий и потребность в менеджерах смены — по данным ТЗ, с настраиваемыми сценариями.</p>
+  </header>
+
+  <div class="view-bar card-skin">
+    <div class="segmented" id="view-seg">
+      <button data-view="auto" class="active" type="button">Авто</button>
+      <button data-view="mobile" type="button">Мобильный</button>
+      <button data-view="desktop" type="button">Десктоп</button>
+    </div>
+    <span id="view-hint" class="view-hint-text">Режим: авто — вид подстраивается под ширину окна</span>
+    <div class="bar-spacer"></div>
+    <div class="palette" id="palette" title="Акцентный цвет">
+      <button class="accent-dot active" data-accent="blue" type="button" aria-label="Синий"></button>
+      <button class="accent-dot" data-accent="teal" type="button" aria-label="Тил"></button>
+      <button class="accent-dot" data-accent="amethyst" type="button" aria-label="Аметист"></button>
+      <button class="accent-dot" data-accent="amber" type="button" aria-label="Янтарь"></button>
+    </div>
+    <button id="theme-btn" class="icon-btn" type="button" aria-label="Переключить тему">🌙</button>
+  </div>
+
+  <section class="controls card-skin">
+    <div class="control-group">
+      <label for="period">Период</label>
+      <select id="period">
+        <option value="june">Июнь</option>
+        <option value="july">Июль</option>
+        <option value="august" selected>Август</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="people">Люди в смене: <span class="range-display" id="people-display">7</span></label>
+      <input type="range" id="people" min="5" max="12" step="1" value="7">
+    </div>
+    <div class="control-group">
+      <label for="reserve">Резерв штата: <span class="range-display" id="reserve-display">15%</span></label>
+      <input type="range" id="reserve" min="0" max="30" step="1" value="15">
+    </div>
+    <div class="control-group switch-row-group">
+      <div class="switch-row">
+        <div>
+          <label for="peak">Пиковый день запуска</label>
+          <div class="hint">776 контактов вместо обычного потока</div>
+        </div>
+        <div class="switch">
+          <input type="checkbox" id="peak">
+          <span class="slider-ui"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="deficit-banner" class="deficit-banner" role="alert" hidden></div>
+
+  <section class="stats-grid">
+    <div class="stat-card card-skin">
+      <span class="stat-label">Тёплые контакты</span>
+      <div class="stat-value" id="kpi-warm">—</div>
+    </div>
+    <div class="stat-card card-skin">
+      <span class="stat-label">Горячие контакты</span>
+      <div class="stat-value" id="kpi-hot">—</div>
+    </div>
+    <div class="stat-card card-skin">
+      <span class="stat-label">Нагрузка дня</span>
+      <div class="stat-value" id="load-day">—</div>
+    </div>
+    <div class="stat-card card-skin" id="cover-card">
+      <span class="stat-label">Смена закрывает нагрузку</span>
+      <div class="stat-value" id="cover-value">—</div>
+    </div>
+    <div class="stat-card card-skin" id="person-card">
+      <span class="stat-label">Нагрузка на 1 чел.</span>
+      <div class="stat-value" id="load-person">—</div>
+    </div>
+    <div class="stat-card card-skin">
+      <span class="stat-label">Базовый штат</span>
+      <div class="stat-value" id="base-staff">—</div>
+    </div>
+    <div class="stat-card card-skin">
+      <span class="stat-label">Штат с резервом</span>
+      <div class="stat-value" id="total-staff">—</div>
+    </div>
+    <div class="stat-card card-skin">
+      <span class="stat-label">Статус отдела</span>
+      <div class="stat-value"><span class="status-badge" id="dept-status">—</span></div>
+    </div>
+  </section>
+
+  <section class="block-card card-skin" id="funnel-card">
+    <div class="funnel-head">
+      <h3>Воронка</h3>
+      <span class="funnel-badge" id="whatif-badge">Сценарий what-if</span>
+      <button class="reset-conv" id="reset-conv" type="button">Сбросить к данным</button>
+    </div>
+    <div class="funnel-row">
+      <div class="funnel-caption"><span id="fn-label-0">Контакты</span><b id="fn-val-0">—</b></div>
+      <div class="funnel-bar fb-1" id="fn-bar-0" style="width:100%">—</div>
+    </div>
+    <div class="funnel-row">
+      <div class="funnel-caption"><span id="fn-label-1">Заявки</span><b id="fn-val-1">—</b></div>
+      <div class="funnel-bar fb-2" id="fn-bar-1">—</div>
+    </div>
+    <div class="funnel-row">
+      <div class="funnel-caption"><span id="fn-label-2">Квалифицированные</span><b id="fn-val-2">—</b></div>
+      <div class="funnel-bar fb-3" id="fn-bar-2">—</div>
+    </div>
+    <div class="funnel-total" id="funnel-total">—</div>
+
+    <div class="wf-block">
+      <div class="wf-title">What-if: конверсии (допущение — двигай и смотри)</div>
+      <div class="wf-row">
+        <label id="wf-label-0" for="wf-0">Контакты → заявки</label>
+        <input type="range" id="wf-0" min="1" max="100" step="1" value="64">
+        <span class="wf-val" id="wf-val-0">64%</span>
+      </div>
+      <div class="wf-row">
+        <label id="wf-label-1" for="wf-1">Заявки → квалифицированные</label>
+        <input type="range" id="wf-1" min="1" max="100" step="1" value="28">
+        <span class="wf-val" id="wf-val-1">28%</span>
+      </div>
+      <div class="wf-row">
+        <label id="wf-label-2" for="wf-2">Квалифицированные → оплаты</label>
+        <input type="range" id="wf-2" min="1" max="100" step="1" value="39">
+        <span class="wf-val" id="wf-val-2">39%</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="block-card card-skin">
+    <h3>Сравнение графиков</h3>
+    <div class="compare-row"><span>График 5/2 (при том же резерве)</span><b id="cmp-52">—</b></div>
+    <div class="compare-row"><span>График 7/7 (6 смен в неделю)</span><b id="cmp-6">—</b></div>
+  </section>
+
+  <button class="action-btn" id="rec-btn" type="button">Показать рекомендацию</button>
+
+  <div class="assumptions card-skin">
+    <b>Допущения и источники данных</b>
+    <ul>
+      <li>Нагрузка считается по всем входящим контактам: 15 минут на контакт (данные ТЗ).</li>
+      <li>Конверсии воронки — данные ТЗ (тёплые: 64% / 28% / 39%, горячие: 82% / 74% / 70%); слайдеры what-if — сценарное допущение, на часы и штат не влияют.</li>
+      <li>Смена — 7 часов; график 7/7 означает в среднем 6 смен в неделю на человека.</li>
+      <li>Резерв штата — настраиваемое допущение (по умолчанию 15%).</li>
+      <li>Пиковый день запуска (776 контактов) — данные ТЗ; применяется как сценарий поверх выбранного периода.</li>
+    </ul>
+  </div>
+</div>
+
+<button id="to-top" class="to-top" type="button" aria-label="Наверх">↑</button>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal-content">
+    <h3>Рекомендация по штату</h3>
+    <p id="modal-text">—</p>
+    <button class="close-btn" id="modal-close" type="button">Закрыть</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  function byId(id) { return document.getElementById(id); }
+  function ru(x) { return String(x).replace(".", ","); }
+
+  var DATA = {
+    june:   { label: "Июнь",   warm: 92,  hot: 9 },
+    july:   { label: "Июль",   warm: 127, hot: 14 },
+    august: { label: "Август", warm: 176, hot: 18 }
+  };
+  var PEAK = { label: "Пиковый день запуска", warm: 690, hot: 86 };
+  var K = 0.25;
+  var HOURS_PER_SHIFT = 7;
+  var SHIFTS_PER_WEEK = 6;
+
+  var BASE_CONV = { warm: [64, 28, 39], hot: [82, 74, 70] };
+  var CONV_NAMES = {
+    warm: ["Контакты → заявки", "Заявки → квалифицированные", "Квалифицированные → оплаты"],
+    hot:  ["Контакты → заявки", "Заявки → квалифицированные", "Квалифицированные → оплаты"]
+  };
+  var FUNNEL_NAMES = ["Контакты", "Заявки", "Квалифицированные", "Оплаченные"];
+  var ACCENTS = ["blue", "teal", "amethyst", "amber"];
+
+  var state = {
+    period: "august", funnel: "warm", people: 7, reserve: 15, peak: false, view: "auto",
+    conv: { warm: BASE_CONV.warm.slice(), hot: BASE_CONV.hot.slice() }
+  };
+
+  // ---------- Тема и акцент: объявляем первыми ----------
+  function applyTheme(dark) {
+    document.documentElement.classList.toggle("dark", dark);
+    byId("theme-btn").textContent = dark ? "☀️" : "🌙";
+  }
+  function initTheme() {
+    var saved = null;
+    try { saved = localStorage.getItem("dash-theme"); } catch (e) {}
+    var dark;
+    if (saved === "dark" || saved === "light") { dark = (saved === "dark"); }
+    else { dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches; }
+    applyTheme(dark);
+  }
+  function applyAccent(name) {
+    if (ACCENTS.indexOf(name) === -1) { name = "blue"; }
+    document.documentElement.setAttribute("data-accent", name);
+    var dots = document.querySelectorAll(".accent-dot");
+    for (var i = 0; i < dots.length; i++) {
+      dots[i].classList.toggle("active", dots[i].getAttribute("data-accent") === name);
+    }
+  }
+  function initAccent() {
+    var saved = null;
+    try { saved = localStorage.getItem("dash-accent"); } catch (e) {}
+    applyAccent(saved || "blue");
+  }
+
+  // ---------- Модалка ----------
+  function openModal() { byId("modal").classList.add("open"); }
+  function closeModal() { byId("modal").classList.remove("open"); }
+
+  // ---------- Расчёты ----------
+  function currentFlow() { return state.peak ? PEAK : DATA[state.period]; }
+
+  function whatIfActive() {
+    var c = state.conv[state.funnel];
+    for (var i = 0; i < 3; i++) { if (c[i] !== BASE_CONV[state.funnel][i]) { return true; } }
+    return false;
+  }
+
+  function updateFunnel(flow) {
+    var isWarm = state.funnel === "warm";
+    var src = isWarm ? flow.warm : flow.hot;
+    var c = state.conv[state.funnel];
+    var s1 = Math.round(src * c[0] / 100);
+    var s2 = Math.round(s1 * c[1] / 100);
+    var s3 = Math.round(s2 * c[2] / 100);
+    var steps = [src, s1, s2, s3];
+    var active = whatIfActive();
+
+    byId("whatif-badge").classList.toggle("on", active);
+    byId("reset-conv").classList.toggle("on", active);
+    byId("funnel-card").classList.toggle("what-if-active", active);
+
+    for (var i = 0; i < 3; i++) {
+      var pct = src > 0 ? Math.round(steps[i + 1] / src * 100) : 0;
+      byId("fn-label-" + i).textContent = FUNNEL_NAMES[i] + " → " + FUNNEL_NAMES[i + 1];
+      byId("fn-val-" + i).textContent = steps[i + 1] + " (" + pct + "%)";
+      var bar = byId("fn-bar-" + i);
+      var maxVal = Math.max(src, 1);
+      bar.style.width = Math.max(100 * steps[i + 1] / maxVal, 2) + "%";
+      bar.textContent = steps[i + 1];
+    }
+    var totalConv = c[0] * c[1] * c[2] / 10000;
+    byId("funnel-total").textContent =
+      "Конверсия до оплаты: " + ru(totalConv.toFixed(1)) + "% — оплаченных за день: " + s3 +
+      (active ? " (сценарий what-if)" : "");
+  }
+
+  function setConvInputs() {
+    var c = state.conv[state.funnel];
+    for (var i = 0; i < 3; i++) {
+      byId("wf-" + i).value = c[i];
+      byId("wf-val-" + i).textContent = c[i] + "%";
+    }
+  }
+
+  function calculate() {
+    var flow = currentFlow();
+    var load = (flow.warm + flow.hot) * K;
+    var people = state.people;
+    var loadPerPerson = load / people;
+    var shiftsPerDay = Math.ceil(load / HOURS_PER_SHIFT);
+    var baseStaff = Math.ceil(shiftsPerDay * 7 / SHIFTS_PER_WEEK);
+    var reserveK = 1 + state.reserve / 100;
+    var finalStaff = Math.ceil(baseStaff * reserveK);
+    var coverage = Math.min(100, people * HOURS_PER_SHIFT / load * 100);
+
+    byId("kpi-warm").innerText = flow.warm;
+    byId("kpi-hot").innerText = flow.hot;
+    byId("load-day").innerText = ru(load.toFixed(1)) + " ч";
+    byId("load-person").innerText = ru(loadPerPerson.toFixed(2)) + " ч";
+    byId("cover-value").innerText = ru(coverage.toFixed(0)) + "%";
+    byId("base-staff").innerText = baseStaff + " чел.";
+    byId("total-staff").innerText = finalStaff + " + 1 рук.";
+
+    var st = byId("dept-status");
+    st.className = "status-badge";
+    if (loadPerPerson > HOURS_PER_SHIFT) { st.innerText = "Дефицит"; st.classList.add("status-deficit"); }
+    else if (loadPerPerson < HOURS_PER_SHIFT * 0.8) { st.innerText = "Резерв"; st.classList.add("status-reserve"); }
+    else { st.innerText = "Баланс"; st.classList.add("status-balance"); }
+
+    // Кричащая сигнализация дефицита
+    var banner = byId("deficit-banner");
+    var short = Math.max(0, shiftsPerDay - people);
+    var isDeficit = loadPerPerson > HOURS_PER_SHIFT;
+    banner.hidden = !isDeficit;
+    banner.classList.toggle("show", isDeficit);
+    if (isDeficit) {
+      banner.innerHTML = "<strong>Дефицит:</strong> смены закрывают только " + ru(coverage.toFixed(0)) +
+        "% нагрузки — не хватает " + short + " чел. в смене; нагрузка на менеджера " +
+        ru(loadPerPerson.toFixed(1)) + " ч при норме 7 ч.";
+    }
+    byId("cover-card").classList.toggle("alert-border", isDeficit);
+    byId("person-card").classList.toggle("alert-border", isDeficit);
+
+    var s52 = Math.ceil(shiftsPerDay * 7 / 5);
+    var s52r = Math.ceil(s52 * reserveK);
+    byId("cmp-52").innerText = s52r + " чел. (без резерва " + s52 + ")";
+    byId("cmp-6").innerText = finalStaff + " чел. (без резерва " + baseStaff + ")";
+
+    updateFunnel(flow);
+
+    var notes = "";
+    if (state.peak) {
+      notes += "<br><br><strong>Внимание:</strong> расчёт для пикового дня запуска — " +
+        (flow.warm + flow.hot) + " контактов за день.";
+    }
+    if (whatIfActive()) {
+      notes += "<br><br><strong>Внимание:</strong> в воронке активен сценарий what-if — конверсии отличаются от данных ТЗ.";
+    }
+    byId("modal-text").innerHTML =
+      "<strong style=\"color: var(--primary);\">" + finalStaff + " менеджеров + 1 руководитель</strong> для графика 7/7 (6 смен в неделю) с резервом " +
+      state.reserve + "%.<br><br>" +
+      "Период: " + flow.label + ". Нагрузка " + ru(load.toFixed(1)) + " ч в день — это " +
+      shiftsPerDay + " смен в день, базовый штат — " + baseStaff + " чел.<br>" +
+      "Для сравнения: график 5/2 при том же резерве потребовал бы " + s52r +
+      " чел. — выходные стоят дороже, чем кажутся." + notes;
+  }
+
+  // ---------- Обработчики ----------
+  byId("period").addEventListener("change", function () { state.period = this.value; calculate(); });
+  byId("people").addEventListener("input", function () {
+    state.people = +this.value;
+    byId("people-display").textContent = this.value;
+    calculate();
+  });
+  byId("reserve").addEventListener("input", function () {
+    state.reserve = +this.value;
+    byId("reserve-display").textContent = this.value + "%";
+    calculate();
+  });
+  byId("peak").addEventListener("change", function () { state.peak = this.checked; calculate(); });
+
+  var seg = byId("view-seg");
+  seg.addEventListener("click", function (e) {
+    var btn = e.target.closest("button");
+    if (!btn) { return; }
+    state.view = btn.getAttribute("data-view");
+    var all = seg.querySelectorAll("button");
+    for (var i = 0; i < all.length; i++) { all[i].classList.toggle("active", all[i] === btn); }
+    document.body.classList.toggle("view-mobile", state.view === "mobile");
+    document.body.classList.toggle("view-desktop", state.view === "desktop");
+    var hints = {
+      auto: "Режим: авто — вид подстраивается под ширину окна",
+      mobile: "Режим: мобильный — узкая одноколоночная раскладка",
+      desktop: "Режим: десктоп — широкая раскладка в четыре колонки"
+    };
+    byId("view-hint").textContent = hints[state.view];
+  });
+
+  byId("theme-btn").addEventListener("click", function () {
+    var dark = !document.documentElement.classList.contains("dark");
+    applyTheme(dark);
+    try { localStorage.setItem("dash-theme", dark ? "dark" : "light"); } catch (e) {}
+  });
+
+  byId("palette").addEventListener("click", function (e) {
+    var dot = e.target.closest(".accent-dot");
+    if (!dot) { return; }
+    applyAccent(dot.getAttribute("data-accent"));
+    try { localStorage.setItem("dash-accent", dot.getAttribute("data-accent")); } catch (err) {}
+  });
+
+  for (var wi = 0; wi < 3; wi++) {
+    (function (idx) {
+      byId("wf-" + idx).addEventListener("input", function () {
+        state.conv[state.funnel][idx] = +this.value;
+        byId("wf-val-" + idx).textContent = this.value + "%";
+        updateFunnel(currentFlow());
+      });
+    })(wi);
+  }
+  byId("reset-conv").addEventListener("click", function () {
+    state.conv[state.funnel] = BASE_CONV[state.funnel].slice();
+    setConvInputs();
+    updateFunnel(currentFlow());
+  });
+
+  byId("rec-btn").addEventListener("click", openModal);
+  byId("modal-close").addEventListener("click", closeModal);
+  byId("modal").addEventListener("click", function (e) { if (e.target === this) { closeModal(); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeModal(); } });
+
+  // Кнопка наверх
+  var toTop = byId("to-top");
+  function onScroll() { toTop.classList.toggle("visible", window.scrollY > 400); }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  toTop.addEventListener("click", function () {
+    var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  });
+
+  // ---------- Старт ----------
+  initTheme();
+  initAccent();
+  setConvInputs();
+  calculate();
+  onScroll();
+})();
+</script>
+</body>
+</html>
